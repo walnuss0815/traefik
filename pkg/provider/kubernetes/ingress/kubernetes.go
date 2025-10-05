@@ -34,11 +34,10 @@ import (
 )
 
 const (
-	annotationKubernetesIngressClass        = "kubernetes.io/ingress.class"
-	annotationKubernetesDefaultIngressClass = "ingressclass.kubernetes.io/is-default-class"
-	traefikDefaultIngressClass              = "traefik"
-	traefikDefaultIngressClassController    = "traefik.io/ingress-controller"
-	defaultPathMatcher                      = "PathPrefix"
+	annotationKubernetesIngressClass     = "kubernetes.io/ingress.class"
+	traefikDefaultIngressClass           = "traefik"
+	traefikDefaultIngressClassController = "traefik.io/ingress-controller"
+	defaultPathMatcher                   = "PathPrefix"
 )
 
 // Provider holds configurations of the provider.
@@ -503,8 +502,7 @@ func (p *Provider) shouldProcessIngress(ingress *netv1.Ingress, ingressClasses [
 	}
 
 	return slices.ContainsFunc(ingressClasses, func(ic *netv1.IngressClass) bool {
-		return ingressClassName == ingressClass && ingressClassName == ic.ObjectMeta.Name ||
-			ingressClassName == "" && ic.Annotations[annotationKubernetesDefaultIngressClass] == "true"
+		return ingressClassName == ingressClass && ingressClassName == ic.ObjectMeta.Name
 	})
 }
 
