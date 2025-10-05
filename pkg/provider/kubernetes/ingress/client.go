@@ -405,16 +405,3 @@ func (c *clientWrapper) isWatchedNamespace(ns string) bool {
 
 	return slices.Contains(c.watchedNamespaces, ns)
 }
-
-// filterIngressClassByName return a slice containing ingressclasses with the correct name.
-func filterIngressClassByName(ingressClassName string, ics []*netv1.IngressClass) []*netv1.IngressClass {
-	var ingressClasses []*netv1.IngressClass
-
-	for _, ic := range ics {
-		if ic.Name == ingressClassName {
-			ingressClasses = append(ingressClasses, ic)
-		}
-	}
-
-	return ingressClasses
-}

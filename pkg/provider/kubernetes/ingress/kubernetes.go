@@ -34,10 +34,11 @@ import (
 )
 
 const (
-	annotationKubernetesIngressClass     = "kubernetes.io/ingress.class"
-	traefikDefaultIngressClass           = "traefik"
-	traefikDefaultIngressClassController = "traefik.io/ingress-controller"
-	defaultPathMatcher                   = "PathPrefix"
+	annotationKubernetesIngressClass        = "kubernetes.io/ingress.class"
+	annotationKubernetesDefaultIngressClass = "ingressclass.kubernetes.io/is-default-class"
+	traefikDefaultIngressClass              = "traefik"
+	traefikDefaultIngressClassController    = "traefik.io/ingress-controller"
+	defaultPathMatcher                      = "PathPrefix"
 )
 
 // Provider holds configurations of the provider.
@@ -230,11 +231,7 @@ func (p *Provider) loadConfigurationFromIngresses(ctx context.Context, client Cl
 			log.Ctx(ctx).Warn().Err(err).Msg("Failed to list ingress classes")
 		}
 
-		if p.IngressClass != "" {
-			ingressClasses = filterIngressClassByName(p.IngressClass, ics)
-		} else {
-			ingressClasses = ics
-		}
+		ingressClasses = ics
 	}
 
 	ingresses := client.GetIngresses()
@@ -492,15 +489,23 @@ func (p *Provider) updateIngressStatus(ing *netv1.Ingress, k8sClient Client) err
 }
 
 func (p *Provider) shouldProcessIngress(ingress *netv1.Ingress, ingressClasses []*netv1.IngressClass) bool {
-	// configuration through the new kubernetes ingressClass
+	ingressClassName := ""
+
 	if ingress.Spec.IngressClassName != nil {
-		return slices.ContainsFunc(ingressClasses, func(ic *netv1.IngressClass) bool {
-			return *ingress.Spec.IngressClassName == ic.ObjectMeta.Name
-		})
+		ingressClassName = *ingress.Spec.IngressClassName
+	} else if ingress.Annotations[annotationKubernetesIngressClass] != "" {
+		ingressClassName = ingress.Annotations[annotationKubernetesIngressClass]
 	}
 
-	return p.IngressClass == ingress.Annotations[annotationKubernetesIngressClass] ||
-		len(p.IngressClass) == 0 && ingress.Annotations[annotationKubernetesIngressClass] == traefikDefaultIngressClass
+	ingressClass := traefikDefaultIngressClass
+	if p.IngressClass != "" {
+		ingressClass = p.IngressClass
+	}
+
+	return slices.ContainsFunc(ingressClasses, func(ic *netv1.IngressClass) bool {
+		return ingressClassName == ingressClass && ingressClassName == ic.ObjectMeta.Name ||
+			ingressClassName == "" && ic.Annotations[annotationKubernetesDefaultIngressClass] == "true"
+	})
 }
 
 func (p *Provider) loadService(client Client, namespace string, backend netv1.IngressBackend) (*dynamic.Service, error) {
